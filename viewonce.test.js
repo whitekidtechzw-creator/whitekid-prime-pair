@@ -15,7 +15,9 @@ let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log(' ✗', m); }
     ok(await run(reply({ imageMessage: { viewOnce: true, tag: 'f' } })) && sent[0].m.image, 'plain media with viewOnce flag');
     ok(await run(reply({ ephemeralMessage: { message: { viewOnceMessageV2: { message: img } } } })) && sent[0].m.image, 'ephemeral + view-once');
     // not view-once → helpful message, nothing revealed
-    ok(await run(reply({ imageMessage: { tag: 'normal' } })) === false && /Reply to a view-once/.test(sent[0].m.text), 'normal image is not revealed');
+    // since 9.8 a quoted photo whose view-once flag WhatsApp stripped is still opened (a plain photo is simply sent again)
+    ok(await run(reply({ imageMessage: { tag: 'normal' } })) === true && sent[0].m.image, 'quoted photo without the view-once flag is still sent');
+    ok(await run(reply({ conversation: 'just text' })) === false && /Reply to a view-once/.test(sent[0].m.text), 'text-only quote asks for a view-once');
     ok(await run({ key: { id: 'z' }, message: { conversation: '.vv' } }) === false, 'no reply → usage message');
     // cache fallback when the quote lost the media
     S.rememberViewOnce({ key: { id: 'orig1' }, message: { viewOnceMessageV2: { message: { imageMessage: { tag: 'cached' } } } } });

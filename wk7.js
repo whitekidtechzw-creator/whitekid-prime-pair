@@ -12,6 +12,7 @@ let WK10 = null; try { WK10 = require('./wk10'); } catch (e) { console.error('�
 let WK11 = null; try { WK11 = require('./wk11'); } catch (e) { console.error('⚠️ wk11 pack failed to load (bot continues without it):', e.message); }
 let CUSTOMCMDS = null; try { CUSTOMCMDS = require('./customcmds'); } catch (e) { console.error('⚠️ custom commands failed to load (bot continues without them):', e.message); }
 let WK12 = null; try { WK12 = require('./wk12'); } catch (e) { console.error('⚠️ wk12 pack failed to load (bot continues without it):', e.message); }
+let WK13 = null; try { WK13 = require('./wk13'); } catch (e) { console.error('⚠️ wk13 pack failed to load (bot continues without it):', e.message); }
 const { def, category, REG, CATS, fx, U, clip } = core;
 
 category('sys', '🛠️', 'PACK TOOLS');
@@ -93,7 +94,7 @@ function summarize(results, title) {
 def('sys', 'apicheck', '[pack | all]  (owner only) — tests the APIs and reports which are down', async c => {
     if (!c.isOwner) return c.reply('🔐 Owner-only command.');
     const mode = (c.args[0] || 'all').toLowerCase();
-    const targets = [...PROBES, ...(WK8 ? WK8.PROBES : []), ...(WK9 ? WK9.PROBES : []), ...(WK11 ? WK11.PROBES : []), ...(WK12 ? WK12.PROBES : [])]; if (mode !== 'pack' && Array.isArray(c.apiTargets)) targets.push(...c.apiTargets);
+    const targets = [...PROBES, ...(WK8 ? WK8.PROBES : []), ...(WK9 ? WK9.PROBES : []), ...(WK11 ? WK11.PROBES : []), ...(WK12 ? WK12.PROBES : []), ...(WK13 ? WK13.PROBES : [])]; if (mode !== 'pack' && Array.isArray(c.apiTargets)) targets.push(...c.apiTargets);
     await c.reply(`🔎 Testing ${targets.length} endpoints… this can take up to a minute.`);
     const res = await probeAll(targets);
     core.resetCooling();

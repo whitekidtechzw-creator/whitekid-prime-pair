@@ -8,7 +8,7 @@ const fs = require('fs'), path = require('path');
 const { DATA_DIR } = require('./config');
 const FILE = path.join(DATA_DIR, 'autos.json');
 
-const DEFAULTS = () => ({ flags: { autoreact: false, autotyping: false, anticall: false, pmblocker: false, antiviewonce: false, savestatus: false }, antibadword: {}, antitag: {}, chatbot: {}, sudo: [], counts: {}, bio: {}, antigstatus: {}, antistatusmention: {}, afk: {} });
+const DEFAULTS = () => ({ flags: { autoreact: false, autotyping: false, anticall: false, pmblocker: false, antiviewonce: false, savestatus: false }, antibadword: {}, antitag: {}, chatbot: {}, sudo: [], counts: {}, bio: {}, antigstatus: {}, antistatusmention: {}, afk: {}, antisticker: {}, antispam: {} });
 let S = DEFAULTS(), loaded = false, timer = null;
 
 function load() {
@@ -226,4 +226,6 @@ async function onPrivate(socket, from) {   // returns true if the sender was blo
     return true;
 }
 
-module.exports = { groupMode, setGroupMode, isGroupStatusPost, onStatusPost, setAfk, clearAfk, getAfk, onAfk, api, get, bioCfg, setBio, renderBio, applyBio, startBio, botNum, BIO_DEFAULT, BIO_MAX, isSudo, addSudo, delSudo, setFlag, badCfg, setBad, setTag, setChatbot, hasBadWord, count, top, onMessage, onCall, onPrivate, _reset: () => { S = DEFAULTS(); loaded = true; } };
+function groupSetting(kind, gid) { const c = load(); return (c[kind] && c[kind][gid]) || null; }
+function setGroupSetting(kind, gid, v) { const c = load(); c[kind] = c[kind] || {}; if (v) c[kind][gid] = v; else delete c[kind][gid]; save(); }
+module.exports = { groupSetting, setGroupSetting, groupMode, setGroupMode, isGroupStatusPost, onStatusPost, setAfk, clearAfk, getAfk, onAfk, api, get, bioCfg, setBio, renderBio, applyBio, startBio, botNum, BIO_DEFAULT, BIO_MAX, isSudo, addSudo, delSudo, setFlag, badCfg, setBad, setTag, setChatbot, hasBadWord, count, top, onMessage, onCall, onPrivate, _reset: () => { S = DEFAULTS(); loaded = true; } };

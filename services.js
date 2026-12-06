@@ -1,6 +1,7 @@
 'use strict';
 const { AI_FULL_NAME, AI_SHORT_NAME, AI_SYSTEM_IDENTITY, DEVELOPER_NUMBER, WM, config } = require('./config');
-const { axios, cheerio, ffmpeg, fs, os, path, safeRequire, ytdl, ytdlp, yts } = require('./deps');
+const { FormData, axios, cheerio, ffmpeg, fs, os, path, safeRequire, ytdl, ytdlp, yts } = require('./deps');
+const { uploadBuffer } = require('./uploader');
 const { delay, downloadContentFromMessage, generateWAMessageFromContent, prepareWAMessageMedia, proto } = require('./wa');
 const { sendListMessage } = require('./helpers');
 
@@ -326,22 +327,14 @@ async function generateGreetingAudio(displayName, socket, from, quoted) {
 }
 
 async function uploadAudioToCatbox(audioBuffer, ext) {
-    const safeExt = ext.replace(/[^a-z0-9]/gi, '') || 'ogg';
-    const tmpPath = path.join(os.tmpdir(), `audio_${Date.now()}.${safeExt}`);
-    try { fs.writeFileSync(tmpPath, audioBuffer); const form = new FormData(); form.append('fileToUpload', fs.createReadStream(tmpPath), `audio.${safeExt}`); form.append('reqtype', 'fileupload'); const res = await axios.post('https://catbox.moe/user/api.php', form, { headers: form.getHeaders(), timeout: 60000, maxContentLength: Infinity, maxBodyLength: Infinity }); try { fs.unlinkSync(tmpPath); } catch {} const url = (res.data || '').trim(); if (!url.startsWith('http')) throw new Error('No URL'); return url; }
-    catch (e) { try { fs.unlinkSync(tmpPath); } catch {} throw e; }
+    const safeExt = String(ext || '').replace(/[^a-z0-9]/gi, '') || 'ogg';
+    const mime = safeExt === 'mp3' ? 'audio/mpeg' : safeExt === 'm4a' ? 'audio/mp4' : 'audio/' + safeExt;
+    return (await uploadBuffer(audioBuffer, mime, `audio.${safeExt}`)).url;
 }
 
+// kept under its old name: tries catbox, litterbox, uguu, tmpfiles and 0x0.st in turn (see uploader.js)
 async function uploadToCatbox(buffer, mimeType) {
-    const ext = mimeType.includes('jpeg') ? '.jpg' : mimeType.includes('png') ? '.png' : '.jpg';
-    const tmp = path.join(os.tmpdir(), `upload_${Date.now()}${ext}`);
-    fs.writeFileSync(tmp, buffer);
-    const form = new FormData(); form.append('fileToUpload', fs.createReadStream(tmp), `image${ext}`); form.append('reqtype', 'fileupload');
-    const res = await axios.post('https://catbox.moe/user/api.php', form, { headers: form.getHeaders(), timeout: 60000, maxContentLength: Infinity, maxBodyLength: Infinity });
-    try { fs.unlinkSync(tmp); } catch {}
-    const catboxUrl = (res.data || '').toString().trim();
-    if (!catboxUrl || !catboxUrl.startsWith('http')) throw new Error('Catbox upload failed: ' + catboxUrl);
-    return catboxUrl;
+    return (await uploadBuffer(buffer, mimeType || 'image/jpeg')).url;
 }
 
 async function transcribeAudio(audioBuffer, mimeType) {
@@ -464,27 +457,48 @@ async function paxVideoJob(endpoint, prompt) {
 // One chain for .veo / .sora / .txt2vid / .aivid / .aivideo: every video source the bot knows, tried in order.
 // Last resort (idea from Toxic-MD's .sora): a cinematic Pollinations scene, so the person always gets *something*.
 const VIDEO_PROVIDERS = [
-    { name: 'Paxsenix Veo 3.1', run: p => paxVideoJob('/ai-video/veo-3.1', p) },
-    { name: 'Paxsenix Veo 2', run: p => paxVideoJob('/ai-video/veo-2', p) },
-    { name: 'Paxsenix Runway', run: async p => { const { data } = await axios.post(`${config.PAXSENIX_URL}/ai-video/runway`, { prompt: p }, { headers: PAXSENIX.headers, timeout: 90000 }); return data?.video_url || data?.url || data?.result; } },
+    { name: 'Paxsenix Veo 3.1', needsKey: true, run: p => paxVideoJob('/ai-video/veo-3.1', p) },
+    { name: 'Paxsenix Veo 2', needsKey: true, run: p => paxVideoJob('/ai-video/veo-2', p) },
+    { name: 'Paxsenix Runway', needsKey: true, run: async p => { const { data } = await axios.post(`${config.PAXSENIX_URL}/ai-video/runway`, { prompt: p }, { headers: PAXSENIX.headers, timeout: 90000 }); return data?.video_url || data?.url || data?.result; } },
     { name: 'Okatsu txt2video', run: async p => { const { data } = await axios.get(`${config.OKATSU_API}/ai/txt2video?text=${encodeURIComponent(p)}`, { timeout: 90000 }); return data?.videoUrl || data?.result?.url || (typeof data?.result === 'string' ? data.result : null) || data?.url; } },
     { name: 'Nexray text2video', run: async p => { const { data } = await axios.post(`${config.NEXRAY_EU}/ai/text2video`, { prompt: p }, { timeout: 90000 }); return data?.result?.url || (typeof data?.result === 'string' ? data.result : null) || data?.video_url; } }
 ];
+// Free image hosts, tried in order until one returns a real picture (a still frame is better than an error)
 async function pollinationsScene(prompt) {
-    const q = `cinematic film scene, ultra detailed, 8k, ${prompt}, dramatic lighting, movie quality, epic composition`;
-    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(q)}?width=1280&height=720&model=flux&nologo=true&seed=${Math.floor(Math.random() * 999999)}`;
-    const { data } = await axios.get(url, { responseType: 'arraybuffer', timeout: 60000 });
-    const buf = Buffer.from(data); if (buf.length < 2000) throw new Error('scene too small');
-    return buf;
+    const q = `cinematic film scene, ultra detailed, 8k, ${prompt}, dramatic lighting, movie quality, epic composition`, seed = Math.floor(Math.random() * 999999), e = encodeURIComponent(q);
+    const urls = [
+        `https://image.pollinations.ai/prompt/${e}?width=1280&height=720&model=flux&nologo=true&seed=${seed}`,
+        `https://image.pollinations.ai/prompt/${e}?width=1024&height=576&nologo=true&seed=${seed}`,
+        `https://pollinations.ai/p/${e}?width=1024&height=576&seed=${seed}`
+    ];
+    const errs = [];
+    for (const url of urls) {
+        try {
+            const { data } = await axios.get(url, { responseType: 'arraybuffer', timeout: 45000, headers: { 'user-agent': 'Mozilla/5.0 (WhitekidPrime)' } });
+            const buf = Buffer.from(data), jpg = buf[0] === 0xFF && buf[1] === 0xD8, png = buf[0] === 0x89 && buf[1] === 0x50, webp = buf.slice(8, 12).toString() === 'WEBP';
+            if (buf.length > 2000 && (jpg || png || webp)) return buf;
+            errs.push('not an image');
+        } catch (e) { errs.push(e.message); }
+    }
+    try { const buf = await generateImage(prompt); if (buf && buf.length > 2000) return buf; } catch (e) { errs.push('generator: ' + e.message); }
+    throw new Error('no image host answered (' + errs.slice(0, 3).join('; ') + ')');
 }
-/** → { kind: 'video', url, source } | { kind: 'image', buffer, source } | { kind: null, errors } */
+const withTimeout = (p, ms, what) => new Promise((resolve, reject) => { const t = setTimeout(() => reject(new Error('timeout after ' + Math.round(ms / 1000) + 's')), ms); Promise.resolve(p).then(v => { clearTimeout(t); resolve(v); }, e => { clearTimeout(t); reject(e); }); });
+/** → { kind: 'video', url, source } | { kind: 'image', buffer, source } | { kind: null, errors }
+ *  Providers that need a key we do not have are skipped, each provider gets opt.timeout ms (default 70 s) and the whole
+ *  video search stops after opt.budget ms (default 150 s), so the person is never left waiting for minutes. */
 async function aiVideo(prompt, opt = {}) {
-    const errors = [], list = opt.providers || VIDEO_PROVIDERS;
+    const errors = [], list = (opt.providers || VIDEO_PROVIDERS).filter(p => !p.needsKey || config.PAXSENIX_API_KEY);
+    const per = opt.timeout || 70000, deadline = Date.now() + (opt.budget || 150000);
+    // start the still-frame fallback right away, so it is ready if every video service fails
+    let scene = null;
+    if (opt.image !== false) { scene = Promise.resolve().then(() => (opt.scene || pollinationsScene)(prompt)).then(buffer => ({ buffer }), e => ({ error: e })); }
     for (const pr of list) {
-        try { const url = await pr.run(prompt); if (typeof url === 'string' && /^https?:\/\//.test(url)) return { kind: 'video', url, source: pr.name }; errors.push(pr.name + ': no video'); }
+        const left = deadline - Date.now(); if (left < 3000) { errors.push(pr.name + ': skipped (out of time)'); continue; }
+        try { const url = await withTimeout(pr.run(prompt), Math.min(per, left)); if (typeof url === 'string' && /^https?:\/\//.test(url)) return { kind: 'video', url, source: pr.name }; errors.push(pr.name + ': no video'); }
         catch (e) { errors.push(pr.name + ': ' + (e && e.message || e)); }
     }
-    if (opt.image !== false) { try { return { kind: 'image', buffer: await (opt.scene || pollinationsScene)(prompt), source: 'Pollinations scene' }; } catch (e) { errors.push('Pollinations: ' + e.message); } }
+    if (scene) { const r = await scene; if (r.buffer) return { kind: 'image', buffer: r.buffer, source: 'Pollinations scene' }; errors.push('Pollinations: ' + (r.error && r.error.message)); }
     return { kind: null, errors };
 }
 /** shared by every AI-video command: announces, generates, sends */
@@ -663,14 +677,9 @@ async function webp2mp4File(filePath) {
 }
 
 async function uploadToTelegraph(buffer, mimeType) {
-    try {
-        const ext = mimeType.includes('jpeg') ? '.jpg' : mimeType.includes('png') ? '.png' : mimeType.includes('gif') ? '.gif' : '.jpg';
-        const tmp = path.join(os.tmpdir(), `tph_${Date.now()}${ext}`);
-        fs.writeFileSync(tmp, buffer);
-        const url = await TelegraPh(tmp);
-        try { fs.unlinkSync(tmp); } catch {}
-        return url;
-    } catch (e) { console.error('[TelegraPh upload]', e.message); return null; }
+    // telegra.ph no longer accepts anonymous uploads, so this now uses the other hosts and keeps the old name
+    try { return (await uploadBuffer(buffer, mimeType || 'image/jpeg', '', { hosts: ['uguu', 'tmpfiles', '0x0', 'litterbox'] })).url; }
+    catch (e) { console.error('[upload fallback]', e.message); return null; }
 }
 
 async function uploadSmartMedia(buffer, mimeType) {
@@ -743,10 +752,21 @@ async function voSend(sock, dest, { kind, obj, ptv }, buffer, opts, captionOverr
 /** Reveals the view-once media the command replies to. toJid = where to send it (default: the same chat). Returns true when something was sent. */
 async function viewonceCommand(sock, chatId, message, fakeCard, toJid) {
     const m = message.message || {};
-    const ctx = (m.extendedTextMessage || m.imageMessage || m.videoMessage || m.audioMessage || m.conversation && {} || {}).contextInfo || {};
-    const candidates = [ctx.stanzaId && VO_CACHE.get(ctx.stanzaId), findViewOnce(ctx.quotedMessage), findViewOnce(m)].filter(Boolean);
-    // the quote lost its media (WhatsApp strips it) → fall back to that sender's newest view-once we saved
-    if (!candidates.length && ctx.participant && ctx.quotedMessage && !findMedia(ctx.quotedMessage)) { const e = voLatestFrom(ctx.participant); if (e) candidates.push(e); }
+    const ctx = getContextInfo(m) || {};
+    const quoted = ctx.quotedMessage || null;
+    const candidates = [];
+    const add = (c) => { if (c && !candidates.includes(c) && !candidates.some(x => x.obj === c.obj)) candidates.push(c); };
+    // 1. the copy we downloaded the moment it arrived (still works after the receiver has opened it)
+    if (ctx.stanzaId) add(VO_CACHE.get(ctx.stanzaId));
+    // 2. the quoted message, wrapped (viewOnceMessage / V2 / V2Extension / ephemeral) or flagged viewOnce
+    add(findViewOnce(quoted));
+    // 3. WhatsApp often strips the view-once wrapper and flag from a quoted copy → any quoted photo / video / voice note will do
+    if (quoted) { const f = findMedia(quoted); if (f && VO_KINDS.includes(f.kind)) add({ kind: f.kind, obj: f.obj, ptv: false }); if (!f && quoted.ptvMessage) add({ kind: 'video', obj: quoted.ptvMessage, ptv: true }); }
+    // 4. the command message itself carries a view-once (rare)
+    add(findViewOnce(m));
+    // 5. the quote lost its media keys → that sender's newest view-once we saved
+    const who = ctx.participant || (quoted ? ctx.remoteJid : '') || '';
+    if (who) add(voLatestFrom(who));
     if (!candidates.length) { await sock.sendMessage(chatId, { text: '⚠️ Reply to a view-once photo, video or voice note with this command.' }, { quoted: message }); return false; }
     let lastErr = null;
     for (const cand of candidates) {
@@ -757,6 +777,9 @@ async function viewonceCommand(sock, chatId, message, fakeCard, toJid) {
             return true;
         } catch (e) { lastErr = e; }
     }
+    // last chance: the quote had no usable keys, but we may still hold that sender's newest view-once
+    const late = who && voLatestFrom(who);
+    if (late && late.buf && !candidates.includes(late)) { try { await voSend(sock, toJid || chatId, late, late.buf, { quoted: fakeCard || message }); return true; } catch (e) { lastErr = e; } }
     await sock.sendMessage(chatId, { text: `⚠️ Could not open that view-once (${(lastErr && lastErr.message) || 'unknown error'}). It was probably already opened on the phone or has expired — reply to it before it is opened, or turn on ${'.antiviewonce on'} so it is saved the moment it arrives.` }, { quoted: message });
     return false;
 }

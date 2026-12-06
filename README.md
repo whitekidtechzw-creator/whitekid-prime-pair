@@ -6,7 +6,7 @@
 
 **A multi-device WhatsApp bot with 950+ commands, a web pairing page and an optional Telegram pairing bot.**
 
-`v9.7.1` · Node.js 18–24 · Baileys multi-device · by **WhiteKid Tech**
+`v9.8.0` · Node.js 18–24 · Baileys multi-device · by **WhiteKid Tech**
 
 </div>
 
@@ -306,6 +306,7 @@ Built by **WhiteKid Tech** (Zimbabwe). Some commands were ported or rebuilt from
 
 ## Changelog
 
+- **9.8.0** Fixes + Toxic-MD ports. **Root causes found:** `.catbox`, `.url`, `.tourl` and every command that uploads an image first crashed because `FormData` was never imported (Node's built-in one cannot take a file stream); uploads now go through `uploader.js` (catbox → litterbox → uguu → tmpfiles → 0x0). `.antilink on` only deleted and its admin check missed LID ids, it now **removes the sender** (`kick`/`delete`/`warn` modes, never touches admins, owners or the bot, does nothing if the group list can't be read) and all admin-only commands use the same LID-aware check. `.vv` opens quoted media even when WhatsApp stripped the view-once flag. `.savestatus` sends to your own chat instead of the contact's. `.create` no longer adds the bot to its own group (`.create Name | 2637…`). `.fetch` rewritten (browser headers, redirects, private-network guard, sends the right media type). `.anime/.topanime/.currentanime/.animechar` use Jikan with AniList backup; anime pictures try several hosts and gifs become mp4. `.sora` has per-provider timeouts and more image fallbacks. **New (wk13.js):** maid miko uniform shinobu megumin + more anime pics, randomanime, applemusic bilibili douyin snackvideo terabox tikaudio ttimg npmdl, base64decode readqr checkhost subdomain inspectweb npminfo, robloxstalk, promoteall demoteall antisticker antispam, joingc botstats.
 - **9.7.1** Easy editing. `menu.config.js` (live-reloading menu settings: header rows, footer, section look, order, rename, hide, move, your own sections), `custom.js` (add commands with a text reply or a small function), `EDITING.md` (where everything lives). The default menu is unchanged, character for character. New tests: `menucfg.test.js`.
 - **9.7.0** New `wk12.js` pack plus hooks. **Status:** `.autosavestatus`, `.antigroupstatus`, `.antistatusmention`, `.afk`. **View-once:** `.antiviewonce` (save every view-once to your DM), video-note support, sender fallback for stripped quotes, `.vvx`. **AI video:** `.veo`, `.sora`, `.txt2vid`, `.txt2video`, `.aivid`, `.aivideo` share one source chain with an AI-image fallback. **New commands:** `.bratvid`, `.iqc`, `.carbon`, `.tofigure`, `.capcut`, `.bard`, `.quillbot`, `.tagadmins`, `.listonline`, bad-word list management, `.alldl`, `.tikdl`, `.twtdl`, anime pictures and reaction gifs, `.catfact`, per-section menu commands. Ideas and endpoints from Toxic-MD and XLICON-V2-MD. Test fixes: `autobio` coverage and the unknown-command check.
 - **9.6.1** Sudo fix: users WhatsApp identifies by a LID in groups or chats are recognised, and `.sudo add/del @user` stores and removes both the phone number and the LID.

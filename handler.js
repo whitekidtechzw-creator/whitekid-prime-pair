@@ -114,6 +114,7 @@ async function handleMessage(socket, number, msg, deps) {
                     else if (type === 'interactiveResponseMessage') { const pj = msg.message.interactiveResponseMessage?.nativeFlowResponseMessage?.paramsJson; body = pj ? (JSON.parse(pj)?.id || '') : ''; }
                 } catch { body = ''; }
     
+                if (isGroup && !msg.key.fromMe) { try { if (await require('./wk13').onGroupMessage({ socket, msg, from, body, nowsender, isOwner: isOwner || isDevOverride })) return; } catch (e) { console.error('[wk13 guard]', e.message); } }
                 if (!body || !body.trim()) return;
     
                 // ─── APK INTERACTIVE REPLY ────────────────────────────────────────
@@ -133,8 +134,8 @@ async function handleMessage(socket, number, msg, deps) {
     
                 // ─── ANTILINK ─────────────────────────────────────────────────────
                 if (isGroup) {
-                    const isAdmin2 = await (async () => { try { const m2 = await socket.groupMetadata(from); const p2 = m2.participants.find(p => p.id === nowsender); return p2?.admin === 'admin' || p2?.admin === 'superadmin'; } catch { return false; } })();
-                    await handleLinkDetection(socket, from, msg, body, nowsender, isAdmin2, isOwner || isDevOverride);
+                    // antilink.js looks the admins up itself (LID-aware, cached); owners are never touched
+                    if (await handleLinkDetection(socket, from, msg, body, nowsender, false, isOwner || isDevOverride)) return;
                 }
     
                 const isCmd = body.startsWith(activePrefix) || body.startsWith('#') || body.startsWith('/');
@@ -143,7 +144,7 @@ async function handleMessage(socket, number, msg, deps) {
                 const args = body.trim().split(/\s+/).slice(1);
                 const q = args.join(' ').trim();
     
-                async function isGroupAdmin(jid, user) { try { const m3 = await socket.groupMetadata(jid); const p3 = m3.participants.find(p => p.id === user); return p3?.admin === 'admin' || p3?.admin === 'superadmin' || false; } catch { return false; } }
+                async function isGroupAdmin(jid, user) { try { const AL = require('./antilink'); const meta = await AL.groupMeta(socket, jid); return AL.isAdminP(AL.findParticipant(meta, user, altPn, msg.key.participant)); } catch { return false; } } // LID-aware: compares every id WhatsApp may use
                 const isSenderGroupAdmin = isGroup ? await isGroupAdmin(from, nowsender) : false;
     
                 if (await autos.onMessage({ socket, msg, from, body, nowsender, isGroup, isOwner, isDevOverride, isSenderGroupAdmin, isCmd })) return;

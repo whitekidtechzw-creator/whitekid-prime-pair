@@ -118,6 +118,7 @@ const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '');
 // every v7/v8/v9 pack category is folded into the main section where it belongs,
 // so people find (for example) the YouTube tools inside DOWNLOADS instead of a separate "V8 YOUTUBE" block
 const PACK_TO_SECTION = {
+    tgrp: 'GROUP ADMIN', tdl: 'DOWNLOADS', ttool: 'TOOLS', tsrch: 'SEARCH', tanim: 'ANIME', tgen: 'BOT INFO',
     yt: 'DOWNLOADS', dl: 'DOWNLOADS',
     conv: 'TOOLS', stk: 'TOOLS', ktool: 'TOOLS',
     react: 'FUN', kfun: 'FUN',

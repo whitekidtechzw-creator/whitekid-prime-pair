@@ -55,4 +55,4 @@ const ddownr = safeRequire('denethdev-ytmp3', null);
 
 const sharp = safeRequire('sharp', null);
 
-module.exports = { QRCode, TelegramBot, axios, chalk, cheerio, crypto, exec, ffmpeg, fs, moment, os, path, pino, safeRequire, sharp, translate, ytdl, ytdlp, yts };
+module.exports = { FormData, QRCode, TelegramBot, axios, chalk, cheerio, crypto, exec, ffmpeg, fs, moment, os, path, pino, safeRequire, sharp, translate, ytdl, ytdlp, yts };

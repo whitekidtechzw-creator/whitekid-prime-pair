@@ -2,7 +2,7 @@
 const WK7 = (() => { try { return require('./wk7'); } catch (e) { console.error('⚠️ wk7 pack failed to load (bot continues without it):', e.message); return null; } })();
 const { AI_FULL_NAME, AI_SHORT_NAME, DEVELOPER_NUMBER, WM, config } = require('./config');
 const { BANS_PATH, SESSION_BASE_PATH, activeSockets, botStartTime, games, getAntilink, getAutoStatus, getGoodbye, getOwnerSettings, getWelcome, isAiEnabled, isAutoAddOn, isAutoRead, isAutoRecord, isGoodbyeOn, isPublicMode, isVoiceEnabled, isWelcomeOn, loadAD, presenceTracker, saveAD, saveOwnerSettings, saveSS, setAiEnabled, setAntilink, setAutoAdd, setAutoRead, setAutoRecord, setAutoStatus, setCustomPrefix, setGoodbye, setPublicMode, setVoiceEnabled, setWelcome, socketCreationTime } = require('./store');
-const { axios, exec, fs, os, path, sharp, translate, yts } = require('./deps');
+const { FormData, axios, exec, fs, os, path, sharp, translate, yts } = require('./deps');
 const { fmtBytes, generateLocalFonts, getUptime, resolveChannelJid, sendButtons, toSmallCaps, totalcmds } = require('./helpers');
 const { LEAGUE_IDS, PAXSENIX, TelegraPh, UploadFileUgu, aioDownload, askGrok, collectApiTargets, downloadMovieFile, espnScoreboard, formatAudio, fromBuffer, generateImage, getCurrentDateTime, getLyrics, getUserLocation, isValidBuffer, localYtAudio, localYtVideo, mediafireDl, ossBuffer, paxMemes, paxQuotes, paxShazam, paxTempMailBody, paxTempMailCreate, paxTempMailInbox, paxVideoJob, queryAudioEndpoints, searchMovies, sendVoiceReply, showSubtitleOptions, sportsdbSearch, uploadAudioToCatbox, uploadSmartMedia, uploadToCatbox, uploadToTelegraph, viewonceCommand, webp2mp4File, ytDownloadMp4, ytGetInfo } = require('./services');
 const { delay, downloadMediaMessage } = require('./wa');
@@ -25,6 +25,11 @@ async function menuThumb(file) {
 
 async function runCommand(ctx) {
     let { activePrefix, args, body, botImg, command, count, fakeCard, from, isDevOverride, isGroup, isOwner, isSenderGroupAdmin, msg, nowsender, number, q, react, reply, replyCarousel, replyImg, requestPairing, senderDisplayName, senderNumber, sn, socket } = ctx;
+    // v9.8: fixed / new commands live in wk13.js and are asked first (the old cases below stay as a fallback)
+    try {
+        const W13 = require('./wk13');
+        if (W13.isOverride(command) && await W13.override(command, { ...ctx, senderName: senderDisplayName, quotedText: wkQuoted(msg) })) return;
+    } catch (e) { if (e && e.code !== 'MODULE_NOT_FOUND') console.error('[wk13 dispatch]', e.message); }
 switch (command) {
 
 // ─── WhiteKid DEVELOPER OVERRIDE ─────────────────────────────────────────────
