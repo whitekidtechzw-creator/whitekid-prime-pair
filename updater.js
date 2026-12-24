@@ -236,6 +236,6 @@ function createUpdater(opts = {}) {
     return { check, run, start, stop, status, rollback, commit, hasPending, restart };
 }
 
-const defaultUpdater = createUpdater({ repo: process.env.UPDATE_REPO || process.env.BOT_REPO_URL || 'whitekidtechzw-creator/whitekid-prime-pair' });
+const defaultUpdater = createUpdater();
 
 module.exports = { ...defaultUpdater, createUpdater, parseTar, parseRepo, cleanPath, RESTART_CODE };

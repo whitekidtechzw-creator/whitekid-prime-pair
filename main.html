@@ -117,9 +117,11 @@ footer{margin-top:40px;border-top:1px solid var(--line);padding:26px 0 10px;colo
 .box,.card{box-shadow:0 0 28px rgba(124,58,237,.22)}
 h1{text-transform:uppercase;background:linear-gradient(90deg,#00e0ff,#ff5cc8);-webkit-background-clip:text;background-clip:text;color:transparent}
 h1 em{color:inherit}
+.floaty{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}.floaty span{position:absolute;bottom:-60px;padding:8px 12px;border:1px solid rgba(0,224,255,.4);border-radius:999px;background:rgba(16,16,42,.75);color:#fff;font-size:.8rem;white-space:nowrap;opacity:0;animation:rise 18s linear infinite}@keyframes rise{10%,80%{opacity:.55}100%{transform:translateY(-110vh);opacity:0}}@media (prefers-reduced-motion:reduce){.floaty{display:none}}.wrap{position:relative;z-index:1}
 </style>
 </head>
 <body>
+<div class="floaty" aria-hidden="true"><span style="left:4%;animation-delay:0s">🔗 Pair</span><span style="left:68%;animation-delay:3s">••••-••••</span><span style="left:30%;animation-delay:6s">📱 Link device</span><span style="left:78%;animation-delay:9s">❤️ Autolike</span><span style="left:8%;animation-delay:11s">👀 Status</span><span style="left:52%;animation-delay:14s">✅ Connected</span></div>
 <header class="top"><div class="wrap">
   <div class="brand"><img class="logo" id="logo" alt="" src="/logo.jpg" onerror="this.style.display='none'"><span>WHITEKID <b>PRIME</b></span></div>
   <a class="pill-btn" href="https://whatsapp.com/channel/0029VbE9GwO2P59fKhOKUT3B" target="_blank" rel="noopener">Join Channel</a>

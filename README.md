@@ -2,7 +2,7 @@
 
 <img src="assets/banner.svg" alt="Prime X: WhatsApp bot with web pairing" width="100%">
 
-**Link your number once, then enjoy the new updates as they land.**
+**Link your number and go.**
 
 </div>
 
@@ -21,7 +21,7 @@
 | 🎨 AI pictures | `.imagine` · `.portrait` · `.landscape` · `.avatarai` · `.variations` |
 | 🎬 AI video | `.sora` · `.veo` |
 | 🩺 Bot health | `.health` |
-| 🚀 Auto update | New files on `main` install by themselves |
+| 🚀 Easy updates | Upload to GitHub and your host redeploys |
 | 💅 New look | New cards, menu, images and pairing page |
 
 ## ⚙️ Run it
@@ -30,9 +30,4 @@ npm install
 npm start
 ```
 
-| Setting | Why |
-|---|---|
-| `DATA_DIR` | Folder on a persistent disk, so nobody has to pair again |
-| `POLLINATIONS_API_KEY` | Better AI pictures, and AI video (uses credits) |
-| `VV_ANDROID=true` | Needed to try view-once. Not for Business accounts |
-| `AUTO_UPDATE=false` | Turns auto update off |
+On free hosting, a redeploy or restart can clear pairings. Just pair again.
