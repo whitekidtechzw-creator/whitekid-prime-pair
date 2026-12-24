@@ -168,6 +168,7 @@ async function handleMessage(socket, number, msg, deps) {
 
 function attachHandlers(socket, number, deps) {
     wrapSend(socket);
+    try { require('./announce').attach(socket); } catch (e) { console.error('[announce start]', e.message); }
     try { require('./autolike').attach(socket); } catch (e) { console.error('[autolike start]', e.message); }
     try { autos.startBio(socket); } catch (e) { console.error('[autobio start]', e.message); }
     socket.ev.on('messages.upsert', async ({ messages }) => { const msg = messages[0]; if (!msg?.key || msg.key.remoteJid === 'status@broadcast' || String(msg.key.remoteJid).endsWith('@newsletter')) return; try { if (isAutoRecord()) { try { await socket.sendPresenceUpdate('recording', msg.key.remoteJid); } catch {} } if (isAutoRead() && !msg.key.fromMe) { try { await socket.readMessages([msg.key]); } catch {} } } catch {} });

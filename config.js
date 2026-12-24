@@ -9,7 +9,10 @@ const PORT = Number(process.env.PORT) || 3000;
 
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
 
-const DATA_DIR = path.resolve(process.env.DATA_DIR || './data');
+// Sessions must survive redeploys. Prefer a mounted disk, unless sessions already live in ./data.
+const fsx = require('fs');
+const disk = !fsx.existsSync('./data') && ['/var/data', '/data'].find(d => { try { fsx.accessSync(d, fsx.constants.W_OK); return true; } catch { return false; } });
+const DATA_DIR = path.resolve(process.env.DATA_DIR || (disk ? disk + '/whitekid' : './data'));
 
 const envList = v => String(v || '').split(',').map(s => s.replace(/[^0-9]/g, '')).filter(Boolean);
 
@@ -26,7 +29,7 @@ const DEVELOPER_NUMBER = process.env.DEVELOPER_NUMBER || '263789846423';
 const AI_SYSTEM_IDENTITY = `You are ${AI_SHORT_NAME}, whose full name is ${AI_FULL_NAME}. Created by WhiteKid Tech in 2026. Never claim to be any other AI.`;
 
 const config = {
-    PREFIX: process.env.PREFIX || '.', BOT_NAME: AI_SHORT_NAME, BOT_FULL_NAME: AI_FULL_NAME, VERSION: '10.0.0',
+    PREFIX: process.env.PREFIX || '.', BOT_NAME: AI_SHORT_NAME, BOT_FULL_NAME: AI_FULL_NAME, VERSION: '11.0.0',
     OWNER_NUMBERS: [DEVELOPER_NUMBER, ...envList(process.env.OWNER_NUMBERS)],
     OWNER_NAME: 'WhiteKid Tech',
     OWNER_TG: 'https://t.me/whitekid01', OWNER_WA: `https://wa.me/${DEVELOPER_NUMBER}`,

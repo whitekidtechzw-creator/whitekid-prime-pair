@@ -103,8 +103,9 @@ def('ktool', ['remini', 'enhance2'], '(reply to an image)', async c => {
 });
 def('ktool', ['sora', 'txt2video', 'aivideo'], '<describe the video>', async c => {
     if (!c.textIn) return c.reply(U(c.p, 'sora a cat playing piano')); await c.react('🎬'); await c.reply('🎬 Generating… this can take a minute.');
-    const d = await jget(`${OKATSU}/ai/txt2video?text=${enc(c.textIn)}`, { timeout: 180000 }); const u = deepUrls(d).find(x => kindOf(x) === 'video') || deepUrls(d)[0]; if (!u) throw new Error('Video service is busy — try again later.');
-    await snd(c, { video: { url: u }, caption: `🎬 ${clip(c.textIn, 120)}` });
+    const r = await require('./services').aiVideo(c.textIn); if (r.kind === 'video') return snd(c, { video: r.buffer || { url: r.url }, caption: `🎬 ${clip(c.textIn, 120)}` });
+    if (r.kind === 'image') return snd(c, { image: r.buffer, caption: '🖼️ No video service answered, here is a picture instead.' });
+    throw new Error('Video failed, try again later.');
 });
 def('ktool', ['jid'], '', async c => { const x = c.msg.message?.extendedTextMessage?.contextInfo; await c.reply(`🆔 Chat: ${c.from}\n👤 You: ${c.nowsender}${x && x.participant ? '\n↩️ Replied user: ' + x.participant : ''}`); });
 def('ktool', ['telesticker', 'stickertelegram', 'tgsticker', 'tg'], '<t.me/addstickers/pack link>', async c => {

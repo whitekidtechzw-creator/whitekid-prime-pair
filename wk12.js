@@ -82,6 +82,26 @@ def('stat', ['vvcheck', 'vvstatus'], '(owner)', async c => {
     const android = process.env.VV_ANDROID === 'true';
     await c.reply(`👁️ VV CHECK\nConnected as: ${android ? 'Android' : 'Web browser'}\n\n${android ? 'If vv still fails, WhatsApp is refusing this account (Business accounts are not supported).' : 'WhatsApp withholds view-once media from web devices. Set VV_ANDROID=true and restart.'}`);
 });
+for (const [name, width, height] of [['portrait', 768, 1344], ['landscape', 1344, 768], ['avatarai', 1024, 1024]]) {
+    def('stat', [name], '<describe the picture>', async c => {
+        if (!c.textIn) return c.reply(`Usage: ${c.p}${name} a lion in a neon city`);
+        const prompt = name === 'avatarai' ? `centered profile avatar of ${c.textIn}, clean background` : c.textIn;
+        const buf = await require('./aimedia').image(prompt, { width, height });
+        await c.socket.sendMessage(c.from, { image: buf, caption: `🎨 ${c.textIn}` }, { quoted: c.msg });
+    });
+}
+def('stat', ['variations', 'art3'], '<describe the picture>', async c => {
+    if (!c.textIn) return c.reply(`Usage: ${c.p}variations a futuristic car`);
+    for (const style of ['photorealistic', 'anime art', '3d render']) {
+        const buf = await require('./aimedia').image(`${c.textIn}, ${style}`);
+        await c.socket.sendMessage(c.from, { image: buf, caption: `🎨 ${style}` }, { quoted: c.msg });
+    }
+});
+def('stat', ['health', 'botcheck'], '(owner)', async c => {
+    if (!own(c)) return c.reply(OWN_MSG);
+    const u = require('./updater').status(), { DATA_DIR, config } = require('./config');
+    await c.reply(`🩺 *BOT HEALTH*\nVersion: ${config.VERSION}\nNode: ${process.version}\nRAM: ${Math.round(process.memoryUsage().rss / 1048576)} MB\nUptime: ${Math.round(process.uptime() / 60)} min\nAuto update: ${u.enabled ? 'ON (' + u.repo + ')' : 'OFF'}\nSessions folder: ${DATA_DIR}\nAI picture key: ${require('./aimedia').hasKey() ? 'set' : 'not set'}`);
+});
 def('stat', ['vvx', 'vvone', 'openvv'], '(reply to a view-once)', async c => { await S.viewonceCommand(c.socket, c.from, c.msg, c.fakeCard); });
 def('stat', ['autosavestatus', 'statussaver', 'autosavest', 'autostatussave'], 'on | off  (owner) — copy every status your contacts post to your DM', async c => {
     if (!own(c)) return c.reply(OWN_MSG);

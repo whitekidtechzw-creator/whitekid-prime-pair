@@ -349,24 +349,7 @@ async function transcribeAudio(audioBuffer, mimeType) {
     return null;
 }
 
-const generateImage = async prompt => {
-    for (const apiUrl of APIS.imageGen(prompt)) {
-        try {
-            if (apiUrl.includes('text2image')) {
-                const { data } = await axios.post(apiUrl, { prompt }, { timeout: 60000 });
-                const imgUrl = data?.result || data?.imageUrl || data?.url;
-                if (imgUrl && typeof imgUrl === 'string' && imgUrl.startsWith('http')) {
-                    const { data: imgData } = await axios.get(imgUrl, { responseType: 'arraybuffer', timeout: 30000 });
-                    const buf = Buffer.from(imgData); if (buf[0] === 0x89 || buf[0] === 0xFF) return buf;
-                }
-                continue;
-            }
-            const { data } = await axios.get(apiUrl, { responseType: 'arraybuffer', timeout: 30000 });
-            const buf = Buffer.from(data); if (buf[0] === 0x89 || buf[0] === 0xFF) return buf;
-        } catch { continue; }
-    }
-    throw new Error('All image generation APIs failed');
-};
+const generateImage = (prompt, size = {}) => require('./aimedia').image(prompt, { ...size, fallbacks: APIS.imageGen(prompt).filter(u => !u.includes('pollinations') && !u.includes('text2image')) });
 
 async function ytGetInfo(url) {
     for (const fn of [
@@ -457,6 +440,7 @@ async function paxVideoJob(endpoint, prompt) {
 // One chain for .veo / .sora / .txt2vid / .aivid / .aivideo: every video source the bot knows, tried in order.
 // Last resort (idea from Toxic-MD's .sora): a cinematic Pollinations scene, so the person always gets *something*.
 const VIDEO_PROVIDERS = [
+    { name: 'Pollinations video', timeout: 240000, run: p => require('./aimedia').video(p) },
     { name: 'Paxsenix Veo 3.1', needsKey: true, run: p => paxVideoJob('/ai-video/veo-3.1', p) },
     { name: 'Paxsenix Veo 2', needsKey: true, run: p => paxVideoJob('/ai-video/veo-2', p) },
     { name: 'Paxsenix Runway', needsKey: true, run: async p => { const { data } = await axios.post(`${config.PAXSENIX_URL}/ai-video/runway`, { prompt: p }, { headers: PAXSENIX.headers, timeout: 90000 }); return data?.video_url || data?.url || data?.result; } },
@@ -489,13 +473,13 @@ const withTimeout = (p, ms, what) => new Promise((resolve, reject) => { const t 
  *  video search stops after opt.budget ms (default 150 s), so the person is never left waiting for minutes. */
 async function aiVideo(prompt, opt = {}) {
     const errors = [], list = (opt.providers || VIDEO_PROVIDERS).filter(p => !p.needsKey || config.PAXSENIX_API_KEY);
-    const per = opt.timeout || 70000, deadline = Date.now() + (opt.budget || 150000);
+    const per = opt.timeout || 70000, deadline = Date.now() + (opt.budget || (require('./aimedia').hasKey() ? 330000 : 150000));
     // start the still-frame fallback right away, so it is ready if every video service fails
     let scene = null;
     if (opt.image !== false) { scene = Promise.resolve().then(() => (opt.scene || pollinationsScene)(prompt)).then(buffer => ({ buffer }), e => ({ error: e })); }
     for (const pr of list) {
         const left = deadline - Date.now(); if (left < 3000) { errors.push(pr.name + ': skipped (out of time)'); continue; }
-        try { const url = await withTimeout(pr.run(prompt), Math.min(per, left)); if (typeof url === 'string' && /^https?:\/\//.test(url)) return { kind: 'video', url, source: pr.name }; errors.push(pr.name + ': no video'); }
+        try { const url = await withTimeout(pr.run(prompt), Math.min(opt.timeout || pr.timeout || per, left)); if (Buffer.isBuffer(url)) return { kind: 'video', buffer: url, source: pr.name }; if (typeof url === 'string' && /^https?:\/\//.test(url)) return { kind: 'video', url, source: pr.name }; errors.push(pr.name + ': no video'); }
         catch (e) { errors.push(pr.name + ': ' + (e && e.message || e)); }
     }
     if (scene) { const r = await scene; if (r.buffer) return { kind: 'image', buffer: r.buffer, source: 'Pollinations scene' }; errors.push('Pollinations: ' + (r.error && r.error.message)); }
@@ -506,8 +490,8 @@ async function aiVideoCommand(ctx, prompt, title) {
     const { socket, from, fakeCard, reply, react } = ctx; const WMk = ctx.WM || '';
     await react('🎬'); await reply(`🎬 *${title || 'Generating AI video…'}*\nPrompt: _${prompt}_\n⏳ This can take up to a minute.`);
     const r = await (ctx.aiVideoFn || aiVideo)(prompt);
-    if (r.kind === 'video') { await socket.sendMessage(from, { video: { url: r.url }, caption: `🎬 *${title || 'AI Video'}*\nPrompt: ${prompt}\nSource: ${r.source}${WMk}` }, { quoted: fakeCard }); await react('✅'); return true; }
-    if (r.kind === 'image') { await socket.sendMessage(from, { image: r.buffer, caption: `🖼️ *AI Scene* — the video services are busy right now, so here is a cinematic frame instead.\nPrompt: ${prompt}${WMk}` }, { quoted: fakeCard }); await react('✅'); return true; }
+    if (r.kind === 'video') { await socket.sendMessage(from, { video: r.buffer || { url: r.url }, caption: `🎬 *${title || 'AI Video'}*\nPrompt: ${prompt}\nSource: ${r.source}${WMk}` }, { quoted: fakeCard }); await react('✅'); return true; }
+    if (r.kind === 'image') { await socket.sendMessage(from, { image: r.buffer, caption: `🖼️ *AI Scene* — no video service answered, so here is a cinematic frame instead.\nPrompt: ${prompt}${WMk}` }, { quoted: fakeCard }); await react('✅'); return true; }
     await react('❌'); await reply('⚠️ Video generation failed — every service is busy. Try again in a few minutes.'); return false;
 }
 

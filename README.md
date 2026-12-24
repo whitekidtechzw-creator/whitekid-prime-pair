@@ -320,3 +320,6 @@ Built by **WhiteKid Tech** (Zimbabwe). Some commands were ported or rebuilt from
 - **9.0** Knightbot pack: image effects, text logos, anime and pies, fun texts, extra download sources.
 - **8.0** About 190 commands: downloaders, YouTube tools, converters, text-to-speech, stickers, reactions, group admin, extra AI.
 - **7.x** Flat layout like `astra-md-mini-v2-flat`, new menu and font, AI engine with fallbacks, new `.play`, web pairing page.
+
+## Updates without pairing again
+The bot checks GitHub every 5 minutes, installs new files and restarts. Upload files to the repository root on the `main` branch. Sessions live in DATA_DIR, which must be on a persistent disk: a redeploy on a host without one deletes them. Set AUTO_UPDATE=false to opt out, or UPDATE_REPO to follow another repository.
