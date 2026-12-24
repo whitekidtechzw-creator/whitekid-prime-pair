@@ -63,6 +63,25 @@ def('stat', ['antiviewonce', 'antivv', 'autovv'], 'on | off  (owner) — every v
     if (v === null) return c.reply(`👁️ *ANTI VIEW-ONCE*: ${st(cur)}\n\nWhen ON, each view-once photo, video or voice note that reaches the bot is copied to your own chat the moment it arrives — before it can expire.\n\n${U(c.p, 'antiviewonce on')}  /  ${U(c.p, 'antiviewonce off').replace('📌 Usage: ', '')}\nTo open one by hand: reply to it with ${c.p}vv`);
     autos.setFlag('antiviewonce', v); await c.reply(`👁️ Anti view-once is now ${st(v)}`);
 });
+def('stat', ['autolike', 'chlike', 'channellike'], 'on | off | add <link> | remove <link> | emoji <e>  (owner)', async c => {
+    if (!own(c)) return c.reply(OWN_MSG);
+    const L = require('./autolike'), n = L.me(c.socket), [act = '', val = ''] = c.args; let cfg = L.get(n); const a = act.toLowerCase();
+    if (a === 'add' || a === 'remove') {
+        const link = (val.match(/whatsapp\.com\/channel\/[\w-]+/i) || [])[0];
+        const jid = val.endsWith('@newsletter') ? val : link && await require('./helpers').resolveChannelJid(c.socket, 'https://' + link);
+        if (!jid) return c.reply('⚠️ Send the channel link: .autolike add https://whatsapp.com/channel/XXXX');
+        if (a === 'add') { try { await c.socket.newsletterFollow(jid); } catch { /* already following */ } }
+        cfg = L.set(n, { channels: a === 'add' ? [...new Set([...cfg.channels, jid])] : cfg.channels.filter(x => x !== jid) });
+    } else if (a === 'on' || a === 'off') cfg = L.set(n, { on: a === 'on' });
+    else if (a === 'emoji' && val) cfg = L.set(n, { emoji: val });
+    await L.subscribe(c.socket);
+    await c.reply(`❤️ CHANNEL AUTOLIKE: ${cfg.on ? 'ON' : 'OFF'}\nEmoji: ${cfg.emoji}\nChannels: ${cfg.channels.length}\n\n.autolike add <channel link>\n.autolike on`);
+});
+def('stat', ['vvcheck', 'vvstatus'], '(owner)', async c => {
+    if (!own(c)) return c.reply(OWN_MSG);
+    const android = process.env.VV_ANDROID === 'true';
+    await c.reply(`👁️ VV CHECK\nConnected as: ${android ? 'Android' : 'Web browser'}\n\n${android ? 'If vv still fails, WhatsApp is refusing this account (Business accounts are not supported).' : 'WhatsApp withholds view-once media from web devices. Set VV_ANDROID=true and restart.'}`);
+});
 def('stat', ['vvx', 'vvone', 'openvv'], '(reply to a view-once)', async c => { await S.viewonceCommand(c.socket, c.from, c.msg, c.fakeCard); });
 def('stat', ['autosavestatus', 'statussaver', 'autosavest', 'autostatussave'], 'on | off  (owner) — copy every status your contacts post to your DM', async c => {
     if (!own(c)) return c.reply(OWN_MSG);

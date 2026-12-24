@@ -12,14 +12,14 @@
 module.exports = {
 
     // ── names and texts ───────────────────────────────────────────
-    brand: 'WHITEKID PRIME',                              // title on the menu picture
+    brand: 'PRIME X',                              // title on the menu picture
     thumbBody: '{total} commands · {prefix}menu <category>', // small line under it
-    footer: '⌬ **Whitekid Prime**',                       // last line of the menu
+    footer: '⚡ **Prime X**',                       // last line of the menu
 
     // ── the stats card at the top ─────────────────────────────────
     header: {
         show: true,                                       // false = no stats card, only the sections
-        title: 'Whitekid Prime',
+        title: 'Prime X',
         rows: [                                           // [label, value] — add, remove or reorder rows
             ['👤 User', '{user}'],
             ['👑 Owner', '{owner}'],
@@ -40,9 +40,9 @@ module.exports = {
     // ── how each section is drawn ─────────────────────────────────
     // {icon} {name} {prefix} {cmd} are filled in for you
     look: {
-        top: '╭─❮ {icon} {name} ❯─────',
-        line: '│ ◦ {prefix}{cmd}',
-        bottom: '╰──────────●'
+        top: '{icon} ◤ {name} ◢',
+        line: '  ▸ {prefix}{cmd}',
+        bottom: '▁▁▁▁▁▁▁▁▁▁'
     },
 
     // ── sections ──────────────────────────────────────────────────

@@ -29,10 +29,10 @@ function wrapSend(socket) {
 async function handleMessage(socket, number, msg, deps) {
     const { requestPairing, endSession } = deps;
     try {
-    if (!msg?.message || msg.key.remoteJid === 'status@broadcast') return;
-                const type = getContentType(msg.message);
+    if (!msg?.message || msg.key.remoteJid === 'status@broadcast' || String(msg.key.remoteJid).endsWith('@newsletter')) return;
+                let type = getContentType(msg.message);
                 if (!type) return;
-                if (type === 'ephemeralMessage') msg.message = msg.message.ephemeralMessage.message;
+                if (type === 'ephemeralMessage') { msg.message = msg.message.ephemeralMessage.message; type = getContentType(msg.message); if (!type) return; }
     
                 const sn = number.replace(/[^0-9]/g, '');
                 const ss = loadSS(sn);
@@ -168,8 +168,9 @@ async function handleMessage(socket, number, msg, deps) {
 
 function attachHandlers(socket, number, deps) {
     wrapSend(socket);
+    try { require('./autolike').attach(socket); } catch (e) { console.error('[autolike start]', e.message); }
     try { autos.startBio(socket); } catch (e) { console.error('[autobio start]', e.message); }
-    socket.ev.on('messages.upsert', async ({ messages }) => { const msg = messages[0]; if (!msg?.key || msg.key.remoteJid === 'status@broadcast') return; try { if (isAutoRecord()) { try { await socket.sendPresenceUpdate('recording', msg.key.remoteJid); } catch {} } if (isAutoRead() && !msg.key.fromMe) { try { await socket.readMessages([msg.key]); } catch {} } } catch {} });
+    socket.ev.on('messages.upsert', async ({ messages }) => { const msg = messages[0]; if (!msg?.key || msg.key.remoteJid === 'status@broadcast' || String(msg.key.remoteJid).endsWith('@newsletter')) return; try { if (isAutoRecord()) { try { await socket.sendPresenceUpdate('recording', msg.key.remoteJid); } catch {} } if (isAutoRead() && !msg.key.fromMe) { try { await socket.readMessages([msg.key]); } catch {} } } catch {} });
     socket.ev.on('messages.upsert', async ({ messages }) => { for (const m of messages) { try { await storeMsg(socket, m); } catch {} } });
     socket.ev.on('messages.upsert', async ({ messages }) => { for (const m of messages) { if (m.message?.protocolMessage?.type === 0) try { await handleMessageRevocation(socket, m); } catch {} } });
     socket.ev.on('messages.delete', async ({ keys }) => { const cfg = loadAD(); if (!cfg.enabled || !keys?.length) return; const k = keys[0]; const orig = messageStore.get(k.id); if (!orig) return; const ownerJid = socket.user?.id?.split(':')[0] + '@s.whatsapp.net'; try { await socket.sendMessage(ownerJid, { image: { url: config.RCD_IMAGE_PATH }, caption: `🗑️ *DELETED*\nFrom: ${orig.sender}\nTime: ${getTS()}${orig.content ? `\n\nMessage: ${orig.content}` : ''}${WM}` }); if (orig.mediaType && orig.mediaPath && fs.existsSync(orig.mediaPath)) { if (orig.mediaType === 'image') await socket.sendMessage(ownerJid, { image: { url: orig.mediaPath }, caption: 'Deleted media' + WM }); else if (orig.mediaType === 'video') await socket.sendMessage(ownerJid, { video: { url: orig.mediaPath }, caption: 'Deleted media' + WM }); try { fs.unlinkSync(orig.mediaPath); } catch {} } } catch {} messageStore.delete(k.id); });

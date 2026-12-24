@@ -6,11 +6,11 @@ let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log(' ✗', m); }
     CFG._reset();
     const base = UI.menuSections('.', W);
     ok(base.length >= 20, 'default menu builds: ' + base.length + ' sections');
-    ok(/^╭─❮ .+ ❯─────\n│ ◦ \.\S+/.test(base[0].text) && /\n╰──────────●$/.test(base[0].text), 'default look is unchanged');
+    ok(/^.+ ◤ .+ ◢\n  ▸ \.\S+/.test(base[0].text) && /\n▁+$/.test(base[0].text), 'default look');
     const i = { user: 'U', owner: 'O', date: 'D', node: 'v1', uptime: '1m', prefix: '.', mode: 'Public', ram: '1MB', total: 999, version: '9.7.0' };
     const h = UI.menuHeader(i); ok(h.includes('999') && h.includes('9.7.0') && h.includes('Public') && h.includes('v1'), 'default header filled in');
-    ok(UI.menuFooter().includes('⌬') && !UI.menuFooter().includes('**'), 'default footer');
-    ok(UI.menuBrand({ total: 5, prefix: '.' }).title === 'WHITEKID PRIME' && /5 commands/.test(UI.menuBrand({ total: 5, prefix: '.' }).body), 'default picture title/body');
+    ok(UI.menuFooter().includes('⚡') && !UI.menuFooter().includes('**'), 'default footer');
+    ok(UI.menuBrand({ total: 5, prefix: '.' }).title === 'PRIME X' && /5 commands/.test(UI.menuBrand({ total: 5, prefix: '.' }).body), 'default picture title/body');
 
     // every setting
     const names = base.map(s => s.name), first = names[2], second = names[0];

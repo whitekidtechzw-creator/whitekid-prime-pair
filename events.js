@@ -39,6 +39,7 @@ async function storeMsg(socket, message) {
             mediaType = 'sticker';
             try { const s = await downloadContentFromMessage(message.message.stickerMessage, 'sticker'); let b = Buffer.from([]); for await (const c of s) b = Buffer.concat([b, c]); mediaPath = path.join(TEMP_MEDIA_DIR, `${mid}.webp`); fs.writeFileSync(mediaPath, b); } catch {}
         }
+        while (messageStore.size >= 1000) { const [old, v] = messageStore.entries().next().value; if (v.mediaPath) { try { fs.unlinkSync(v.mediaPath); } catch {} } messageStore.delete(old); }
         messageStore.set(mid, { content, mediaType, mediaPath, sender, group: message.key.remoteJid?.endsWith('@g.us') ? message.key.remoteJid : null, timestamp: new Date().toISOString() });
     } catch (err) { console.error('storeMessage error:', err); }
 }
@@ -68,13 +69,7 @@ async function handleMessageRevocation(sock, message) {
 
 async function handleStatusUpdate(sock, update) {
     try { if (require('./autos').get().flags.savestatus && update && update.key) await require('./services').saveStatusToOwner(sock, update); } catch (e) { console.error('[STATUS SAVER]', e.message); }
-    try {
-        const cfg = getAutoStatus(); if (!cfg.enabled) return;
-        const keys = [];
-        if (update.messages?.length) for (const m of update.messages) { if (m.key?.remoteJid === 'status@broadcast') keys.push(m.key); }
-        if (update.key?.remoteJid === 'status@broadcast') keys.push(update.key);
-        for (const k of keys) { try { await delay(500); await sock.readMessages([k]); if (cfg.reactOn) { try { await sock.sendMessage('status@broadcast', { react: { text: '💚', key: k } }); } catch {} } } catch (e) { if (e.message?.includes('rate-overlimit')) await delay(2000); } }
-    } catch (e) { console.error('[AUTO STATUS]', e.message); }
+    try { require('./autostatus').handle(sock, update); } catch (e) { console.error('[autostatus]', e.message); }
 }
 
 async function loadSchedules() { try { return fs.existsSync(SCHEDULES_PATH) ? JSON.parse(fs.readFileSync(SCHEDULES_PATH, 'utf8')) : []; } catch { return []; } }

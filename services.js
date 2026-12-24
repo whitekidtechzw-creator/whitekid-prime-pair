@@ -773,13 +773,14 @@ async function viewonceCommand(sock, chatId, message, fakeCard, toJid) {
         try {
             let buffer = cand.buf; if (!buffer || !buffer.length) buffer = await voApi.download(cand.obj, cand.kind);
             if (!buffer || !buffer.length) throw new Error('empty media');
-            await voSend(sock, toJid || chatId, cand, buffer, { quoted: fakeCard || message });
+            await voSend(sock, toJid || chatId, cand, buffer, { quoted: message });
             return true;
         } catch (e) { lastErr = e; }
     }
     // last chance: the quote had no usable keys, but we may still hold that sender's newest view-once
     const late = who && voLatestFrom(who);
     if (late && late.buf && !candidates.includes(late)) { try { await voSend(sock, toJid || chatId, late, late.buf, { quoted: fakeCard || message }); return true; } catch (e) { lastErr = e; } }
+    if (/empty media key/i.test(lastErr?.message || '')) lastErr = new Error('WhatsApp did not give this linked device the media key, see .vvcheck');
     await sock.sendMessage(chatId, { text: `⚠️ Could not open that view-once (${(lastErr && lastErr.message) || 'unknown error'}). It was probably already opened on the phone or has expired — reply to it before it is opened, or turn on ${'.antiviewonce on'} so it is saved the moment it arrives.` }, { quoted: message });
     return false;
 }

@@ -11,7 +11,7 @@
 const MENU = require('./menudata');
 const menucfg = require('./menucfg');
 
-const MODE = String(process.env.BOT_FONT || 'small').toLowerCase();
+const MODE = String(process.env.BOT_FONT || 'bold').toLowerCase();
 const FONT_ON = MODE !== 'none';
 const SMALL = FONT_ON && MODE !== 'bold';
 const BRAND = 'WHITEKID PRIME';
@@ -83,24 +83,24 @@ function styleWA(raw, tone) {
     else if (lines.length === 1 && first.length <= 34) { title = { err: 'HOLD ON', ok: 'DONE', info: BRAND }[t]; bodyLines = [lines[0].replace(/^[^\p{L}\p{N}`.]+/u, '')]; }
     const isLong = text.length > 900;
     const body = bodyLines.map(l => {
-        if (!l.trim()) return isLong ? '' : '┃';
+        if (!l.trim()) return '';
         let o = l.replace(/^\s*[•\-\*▪●]\s+/, '◦ ');
         if (!isLong) {
             const m = o.match(/^(\s*[^\p{L}\p{N}\s]{0,3}\s*)([A-Za-z][A-Za-z ]{1,18}):\s+(.+)$/u);
-            if (m && !/^https?$/i.test(m[2])) o = `${m[1]}${bold(m[2].trim())} ➜ ${m[3]}`;
+            if (m && !/^https?$/i.test(m[2])) o = `${m[1]}${bold(m[2].trim())}  ${m[3]}`;
         }
         o = restyle(o);
-        return isLong ? o : '┃ ' + o;
+        return isLong ? o : '▸ ' + o;
     }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
-    const head = `┏━❖ ${bold(title.toUpperCase())} ${icon} ━━━━`;
-    const foot = `┗━━━━━━━━━━━━━●\n⌬ ${bold('Whitekid Prime')}`;
+    const head = `◢◤ ${bold(title.toUpperCase())} ${icon}\n▔▔▔▔▔▔▔▔▔▔▔▔`;
+    const foot = `▁▁▁▁▁▁▁▁▁▁▁▁\n⚡ ${bold('Prime X')}`;
     return isLong ? `${head}\n\n${body}\n\n${foot}` : `${head}\n${body}\n${foot}`;
 }
 
 // a ready-made card: card('Title', [['Label', 'value'], 'plain line', ''], 'footer')
 function card(title, rows = [], footer) {
-    const body = rows.map(r => Array.isArray(r) ? `┃ ${bold(r[0])} ➜ ${r[1]}` : (r === '' ? '┃' : `┃ ${restyle(r)}`)).join('\n');
-    return `┏━❖ ${bold(String(title).toUpperCase())} ❖━━━━\n${body}\n┗━━━━━━━━━━━━━●${footer ? '\n' + footer : ''}`;
+    const body = rows.map(r => Array.isArray(r) ? `▸ ${bold(r[0])}  ${r[1]}` : (r === '' ? '' : `▸ ${restyle(r)}`)).join('\n');
+    return `◢◤ ${bold(String(title).toUpperCase())}\n▔▔▔▔▔▔▔▔▔▔▔▔\n${body}\n▁▁▁▁▁▁▁▁▁▁▁▁${footer ? '\n' + footer : ''}`;
 }
 
 // ───── menu ─────

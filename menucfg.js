@@ -9,17 +9,17 @@ const fs = require('fs'), path = require('path');
 const FILE = path.join(__dirname, 'menu.config.js');
 
 const DEFAULTS = Object.freeze({
-    brand: 'WHITEKID PRIME',
+    brand: 'PRIME X',
     thumbBody: '{total} commands · {prefix}menu <category>',
-    footer: '⌬ **Whitekid Prime**',
+    footer: '⚡ **Prime X**',
     header: {
         show: true,
-        title: 'Whitekid Prime',
+        title: 'Prime X',
         rows: [['👤 User', '{user}'], ['👑 Owner', '{owner}'], ['⚡ Engine', 'Baileys multi-device'], ['📅 Date', '{date}'], ['🧬 Type', 'Node.js {node}'], ['⏱️ Uptime', '{uptime}'],
             ['🔑 Prefix', '{prefix}'], ['🌐 Mode', '{mode}'], ['💾 RAM', '{ram}'], ['📦 Commands', '{total}'], ['🟢 Status', 'Online'], ['🏷️ Version', '{version}']],
         tip: '✦ **Browse**: {prefix}menu <category>   e.g. {prefix}menu ai'
     },
-    look: { top: '╭─❮ {icon} {name} ❯─────', line: '│ ◦ {prefix}{cmd}', bottom: '╰──────────●' },
+    look: { top: '{icon} ◤ {name} ◢', line: '  ▸ {prefix}{cmd}', bottom: '▁▁▁▁▁▁▁▁▁▁' },
     sectionOrder: [], hideSections: [], renameSections: {}, icons: {}, hideCommands: [], moveCommands: {}, addSections: []
 });
 

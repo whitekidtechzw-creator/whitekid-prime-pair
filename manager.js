@@ -41,7 +41,8 @@ async function connect(number) {
     const socket = makeWASocket({
         ...(version ? { version } : {}),
         auth: { creds: state.creds, keys: makeCacheableSignalKeyStore(state.keys, logger) },
-        printQRInTerminal: false, logger, browser: Browsers.macOS('Safari'),
+        printQRInTerminal: false, logger, // view-once media only reaches phone-type companions: link as web, then (VV_ANDROID=true) sign in as Android
+        browser: process.env.VV_ANDROID === 'true' && (state.creds.registered || state.creds.me) && Browsers.android ? Browsers.android('13') : Browsers.macOS('Safari'),
     });
     current.set(number, socket);
     socket.ev.on('creds.update', saveCreds);

@@ -1,4 +1,5 @@
 'use strict';
+process.env.BOT_FONT = 'small';
 // Menu / font / AI / music checks. No network, no WhatsApp.
 const fs = require('fs'), path = require('path');
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } };
@@ -19,7 +20,7 @@ ok(UI.restyle('ABCD-1234') === 'ABCD-1234', 'pairing code stays copy-able');
 ok(UI.restyle('*Title*\nUsage: .play x https://a.b/Usage: z').includes('https://a.b/Usage:'), 'links untouched');
 ok(UI.restyle('```\nname: value\n```') === '```\nname: value\n```', 'code untouched');
 ok(UI.restyle(UI.restyle('Mode: x')) === UI.restyle('Mode: x'), 'restyle is idempotent');
-const st = UI.styleWA('✅ Done\nMode: Public'); ok(/┏━❖/.test(st) && /┗━/.test(st), 'card drawn');
+const st = UI.styleWA('✅ Done\nMode: Public'); ok(/◢◤/.test(st) && /▁▁/.test(st), 'card drawn');
 const secs = UI.menuSections('.', WK7); ok(secs.length >= 20, 'menu sections built: ' + secs.length);
 ok(UI.chunkSections(secs, 60000).length === 1, 'whole menu fits in ONE message: ' + UI.chunkSections(secs, 60000).map(c => c.length));
 ok(UI.findSection(secs, 'ai') && UI.findSection(secs, 'down'), 'menu <category> lookup');

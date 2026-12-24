@@ -49,7 +49,7 @@ case 'whitekid': {
     else if (sub.startsWith('autoread')) { const v = sub.includes('on'); setAutoRead(v); await reply(`👁️ AutoRead: ${v ? 'ON' : 'OFF'} ✅ [Dev Override]`); }
     else if (sub.startsWith('autorecord')) { const v = sub.includes('on'); setAutoRecord(v); await reply(`🎥 AutoRecord: ${v ? 'ON' : 'OFF'} ✅ [Dev Override]`); }
     else if (sub.startsWith('antidelete')) { const v = sub.includes('on'); saveAD({ enabled: v }); await reply(`🛡️ Antidelete: ${v ? 'ON' : 'OFF'} ✅ [Dev Override]`); }
-    else if (sub.startsWith('autostatus')) { const cfg = getAutoStatus(); cfg.enabled = sub.includes('on'); setAutoStatus(cfg); await reply(`📺 AutoStatus: ${cfg.enabled ? 'ON' : 'OFF'} ✅ [Dev Override]`); }
+    else if (sub.startsWith('autostatus')) { const AS = require('./autostatus'), on = sub.includes('on') || args.includes('on'); AS.set(AS.num(socket.user.id), { view: on, like: on }); await reply(`📺 AutoStatus: ${on ? 'ON' : 'OFF'}`); }
     else if (sub.startsWith('prefix')) { const np = args[1]; if (np) { setCustomPrefix(np); await reply(`🔑 Prefix: \`${np}\` ✅ [Dev Override]`); } else await reply(`Current prefix: \`${activePrefix}\`\nUsage: .whitekid prefix <new>`); }
     else if (sub === 'reset') { setPublicMode(true); setAiEnabled(true); setVoiceEnabled(true); setAutoRead(true); setAutoRecord(true); setCustomPrefix('.'); saveAD({ enabled: false }); await reply('✅ All settings reset to defaults [Dev Override]'); }
     else if (sub.startsWith('ban')) { const bn = args[1]?.replace(/[^0-9]/g, ''); if (bn) { let b = []; try { b = JSON.parse(fs.readFileSync(BANS_PATH, 'utf8')); } catch {} if (!b.includes(bn)) { b.push(bn); fs.writeFileSync(BANS_PATH, JSON.stringify(b, null, 2)); } await reply(`🚫 ${bn} banned ✅ [Dev Override]`); } }
@@ -197,13 +197,16 @@ case 'update': case 'upgrade': {
     else await reply('⚠️ Update not applied: ' + (r.error || r.status));
     break;
 }
-case 'autostatus': case 'autoview': {
+case 'autostatus': case 'autoview': case 'autolikestatus': {
     if (!isOwner && !isDevOverride) return reply('⚠️ Owner only!');
-    const cfg = getAutoStatus(), s = args[0]?.toLowerCase();
-    if (!s) { await replyCarousel('📺 AUTO STATUS SETTINGS', [{ title: `Auto View: ${cfg.enabled ? '✅' : '⚠️'}`, description: `Reactions: ${cfg.reactOn ? '✅' : '⚠️'}\n\nUsage:\n.autostatus on/off\n.autostatus react on/off`, image: botImg, buttons: [{ display: cfg.enabled ? '⚠️ Disable' : '✅ Enable', id: `${activePrefix}autostatus ${cfg.enabled ? 'off' : 'on'}` }, { display: cfg.reactOn ? '💚 Reactions OFF' : '💚 Reactions ON', id: `${activePrefix}autostatus react ${cfg.reactOn ? 'off' : 'on'}` }] }]); break; }
-    if (s === 'on') { cfg.enabled = true; setAutoStatus(cfg); await reply('✅ *Auto status view enabled!*'); }
-    else if (s === 'off') { cfg.enabled = false; setAutoStatus(cfg); await reply('⚠️ *Auto status view disabled!*'); }
-    else if (s === 'react') { const rv = args[1]?.toLowerCase() === 'on'; cfg.reactOn = rv; setAutoStatus(cfg); await reply(`${rv ? '💚' : '⚠️'} *Status reactions ${rv ? 'enabled' : 'disabled'}!*`); }
+    const AS = require('./autostatus'), n = AS.num(socket.user.id), s = args[0]?.toLowerCase();
+    let cfg = AS.get(n);
+    if (s === 'on') cfg = AS.set(n, { view: true, like: true });
+    else if (s === 'off') cfg = AS.set(n, { view: false, like: false });
+    else if (s === 'view') cfg = AS.set(n, { view: args[1]?.toLowerCase() !== 'off' });
+    else if (s === 'like' || s === 'react') cfg = AS.set(n, { like: args[1]?.toLowerCase() !== 'off' });
+    else if (s === 'emoji' && args[1]) cfg = AS.set(n, { emojis: args.slice(1) });
+    await reply(`📺 *AUTO STATUS*\n👀 View: ${cfg.view ? 'ON' : 'OFF'}\n💚 Like: ${cfg.like ? 'ON' : 'OFF'}\n🎲 Emojis: ${cfg.emojis.join(' ')}\n\n.autostatus on\n.autostatus view off\n.autostatus like off\n.autostatus emoji 🔥 😍 💯`);
     break;
 }
 case 'antidelete': case 'antidel': {
